@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Login | tugzik</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="shortcut icon" href="assets\images\favicon.png" type="image/x-icon">
+  <style>
+    body { display: flex; align-items: center; justify-content: center; height: 100vh; background: var(--bg-primary); }
+    .login-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      padding: 40px;
+      border-radius: var(--radius-md);
+      width: 100%;
+      max-width: 400px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.8);
+    }
+    .login-card h2 { font-family: 'Space Grotesk', sans-serif; margin-bottom: 24px; text-align: center; color: var(--text-main); }
+    .input-group { margin-bottom: 20px; }
+    .input-group label { display: block; margin-bottom: 8px; font-size: 0.85rem; color: var(--text-muted); }
+    .input-group input { width: 100%; padding: 12px; background: rgba(255,255,255,0.05); border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); color: white; outline: none; }
+    .input-group input:focus { border-color: var(--accent-cyan); }
+    .error-msg { color: #ff4d4d; font-size: 0.85rem; margin-bottom: 16px; display: none; }
+    .error-msg.show { display: block; }
+    .btn-login { width: 100%; padding: 12px; background: var(--accent-cyan); color: var(--bg-primary); font-weight: 600; border: none; border-radius: var(--radius-sm); cursor: pointer; }
+    .btn-login:hover { opacity: 0.9; }
+    .forgot-link { display: block; text-align: center; margin-top: 16px; font-size: 0.85rem; color: var(--text-muted); text-decoration: none; }
+    .forgot-link:hover { color: var(--accent-cyan); }
+  </style>
+</head>
+<body>
+
+  <div class="login-card">
+    <h2>Admin Portal</h2>
+    <div id="errorMsg" class="error-msg"></div>
+    <form id="loginForm">
+      <div class="input-group">
+        <label>Email</label>
+        <input type="email" id="email" required>
+      </div>
+      <div class="input-group">
+        <label>Password</label>
+        <input type="password" id="password" required>
+      </div>
+      <button type="submit" class="btn-login" id="loginBtn">Secure Login</button>
+    </form>
+    <a href="#" class="forgot-link" onclick="alert('Supabase reset link will be sent to your email.')">Forgot Password?</a>
+  </div>
+  <script>
+    const loginForm = document.getElementById('loginForm');
+    const errorMsg = document.getElementById('errorMsg');
+    const loginBtn = document.getElementById('loginBtn');
+    const emailInput = document.getElementById('email');
+    const passwordInput = document.getElementById('password');
+
+    const MAX_ATTEMPTS = 5;
+    const LOCKOUT_TIME = 6 * 60 * 60 * 1000; // 6 hours
+
+    // --- 1. THE LOCKOUT CHECKER ---
+    function checkLockout() {
+      const lockoutUntil = localStorage.getItem('lockoutUntil');
+      
+      if (lockoutUntil && Date.now() < parseInt(lockoutUntil)) {
+        // User is locked out - NO COUNTDOWN
+        loginBtn.disabled = true;
+        loginBtn.textContent = "Locked";
+        emailInput.disabled = true;
+        passwordInput.disabled = true;
+        
+        errorMsg.textContent = "Too many failed attempts. Account temporarily locked for security reasons.";
+        errorMsg.classList.add('show');
+
+        // Silent background timer to unlock after 6 hours (if they leave tab open)
+        const timeLeft = parseInt(lockoutUntil) - Date.now();
+        setTimeout(() => {
+          // Re-enable form silently when time is up
+          localStorage.removeItem('lockoutUntil');
+          localStorage.setItem('loginAttempts', '0');
+          loginBtn.disabled = false;
+          loginBtn.textContent = "Secure Login";
+          emailInput.disabled = false;
+          passwordInput.disabled = false;
+          errorMsg.classList.remove('show');
+          errorMsg.textContent = "";
+        }, timeLeft);
+
+        return true; // Is locked out
+      } else if (lockoutUntil) {
+        // Lockout expired, clean up
+        localStorage.removeItem('lockoutUntil');
+        localStorage.setItem('loginAttempts', '0');
+      }
+      
+      return false; // Not locked out
+    }
+
+    // Check immediately when page loads (handles refresh)
+    checkLockout();
+
+    // --- 2. FORM SUBMISSION ---
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      // Double check before submitting
+      if (checkLockout()) return; 
+
+      const email = emailInput.value;
+      const password = passwordInput.value;
+      
+      loginBtn.textContent = "Authenticating...";
+      loginBtn.disabled = true;
+
+      // Attempt Supabase Login
+      const { data, error } = await supabaseClient.auth.signInWithPassword({
+        email: email,
+        password: password,
+      });
+
+      if (error) {
+        // Failed login
+        let attempts = parseInt(localStorage.getItem('loginAttempts') || '0') + 1;
+        localStorage.setItem('loginAttempts', attempts.toString());
+
+        if (attempts >= MAX_ATTEMPTS) {
+          // Trigger Lockout
+          const lockUntil = Date.now() + LOCKOUT_TIME;
+          localStorage.setItem('lockoutUntil', lockUntil.toString());
+          checkLockout(); // This will disable the form and show the static message
+        } else {
+          // Still have attempts left (you can choose to hide this too if you want, but it's good UX)
+          errorMsg.textContent = `Invalid credentials. Attempt ${attempts} of ${MAX_ATTEMPTS}.`;
+          errorMsg.classList.add('show');
+          loginBtn.textContent = "Secure Login";
+          loginBtn.disabled = false;
+        }
+      } else {
+        // Success
+        localStorage.setItem('loginAttempts', '0'); 
+        localStorage.removeItem('lockoutUntil');
+        window.location.href = 'admin.html'; // Redirect to dashboard
+      }
+    });
+  </script>
+  
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="assets/js/supabase.js"></script>
+  <!-- Your inline login script goes BELOW this -->
+</body>
+</html>
