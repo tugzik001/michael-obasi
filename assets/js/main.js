@@ -1,37 +1,68 @@
 document.addEventListener("DOMContentLoaded", () => {
   
   // ==========================================
-  // 1. FOLLOW BUTTON LOGIC
+  // 1. REAL FOLLOW BUTTON LOGIC (SUPABASE)
   // ==========================================
   const followBtn = document.getElementById('followBtn');
   const followerCountElement = document.getElementById('followerCount');
 
-  if (followBtn) {
-    // Check if they already followed
-    const hasFollowed = localStorage.getItem('tugzik_followed') === 'true';
-    if (hasFollowed) {
-      followBtn.classList.add('is-following');
-      followBtn.innerHTML = '<i class="fa-solid fa-check"></i> Following';
+  // Generate or get a unique browser ID
+  let browserId = localStorage.getItem('tugzik_browser_id');
+  if (!browserId) {
+    browserId = crypto.randomUUID(); // Generate a unique ID
+    localStorage.setItem('tugzik_browser_id', browserId);
+  }
+
+  async function syncFollowState() {
+    if (!followBtn || !followerCountElement) return;
+
+    // 1. Get total count
+    const { count, error: countError } = await supabaseClient
+      .from('followers')
+      .select('*', { count: 'exact', head: true });
+
+    if (!countError) {
+      // Add a base number if you want it to look like you already have followers (e.g., 1200 + real count)
+      followerCountElement.innerText = (1200 + count).toLocaleString();
     }
 
-    followBtn.addEventListener('click', () => {
+    // 2. Check if this browser is already following
+    const { data: myFollow, error: checkError } = await supabaseClient
+      .from('followers')
+      .select('id')
+      .eq('browser_id', browserId)
+      .single();
+
+    if (myFollow) {
+      followBtn.classList.add('is-following');
+      followBtn.innerHTML = '<i class="fa-solid fa-check"></i> Following';
+    } else {
+      followBtn.classList.remove('is-following');
+      followBtn.innerHTML = '<i class="fa-solid fa-plus"></i> Follow';
+    }
+  }
+
+  if (followBtn) {
+    followBtn.addEventListener('click', async () => {
       const isFollowing = followBtn.classList.contains('is-following');
-      let currentCount = parseInt(followerCountElement.innerText.replace(/,/g, ''));
+      
+      // Optimistic UI update (makes it feel instant)
+      followBtn.disabled = true; 
 
       if (isFollowing) {
-        // Unfollow
-        followBtn.classList.remove('is-following');
-        followBtn.innerHTML = '<i class="fa-solid fa-plus"></i> Follow';
-        followerCountElement.innerText = (currentCount - 1).toLocaleString();
-        localStorage.setItem('tugzik_followed', 'false');
+        // Unfollow: Delete from database
+        await supabaseClient.from('followers').delete().eq('browser_id', browserId);
       } else {
-        // Follow
-        followBtn.classList.add('is-following');
-        followBtn.innerHTML = '<i class="fa-solid fa-check"></i> Following';
-        followerCountElement.innerText = (currentCount + 1).toLocaleString();
-        localStorage.setItem('tugzik_followed', 'true');
+        // Follow: Insert to database
+        await supabaseClient.from('followers').insert([{ browser_id: browserId }]);
       }
+      
+      followBtn.disabled = false;
+      syncFollowState(); // Refresh the count and button state
     });
+
+    // Run on page load
+    syncFollowState();
   }
 
   // ==========================================
