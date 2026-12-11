@@ -1,74 +1,69 @@
 document.addEventListener("DOMContentLoaded", () => {
-  
+
   // ==========================================
-  // 1. REAL FOLLOW BUTTON LOGIC (SUPABASE)
+  // 0. SCROLL REVEAL OBSERVER (Must be first)
+  // ==========================================
+  const revealObserver = new IntersectionObserver((entries, observer) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('in');
+        observer.unobserve(entry.target); // Stop observing once revealed
+      }
+    });
+  }, { 
+    rootMargin: "0px 0px -50px 0px", 
+    threshold: 0.1 
+  });
+
+  // Observe all the static HTML elements on the page
+  document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+
+  // ==========================================
+  // 1. FOLLOW BUTTON LOGIC
   // ==========================================
   const followBtn = document.getElementById('followBtn');
   const followerCountElement = document.getElementById('followerCount');
 
-  // Generate or get a unique browser ID
-  let browserId = localStorage.getItem('tugzik_browser_id');
-  if (!browserId) {
-    browserId = crypto.randomUUID(); // Generate a unique ID
-    localStorage.setItem('tugzik_browser_id', browserId);
-  }
-
-  async function syncFollowState() {
-    if (!followBtn || !followerCountElement) return;
-
-    // 1. Get total count
-    const { count, error: countError } = await supabaseClient
-      .from('followers')
-      .select('*', { count: 'exact', head: true });
-
-    if (!countError) {
-      // Add a base number if you want it to look like you already have followers (e.g., 1200 + real count)
-      followerCountElement.innerText = (1200 + count).toLocaleString();
-    }
-
-    // 2. Check if this browser is already following
-    const { data: myFollow, error: checkError } = await supabaseClient
-      .from('followers')
-      .select('id')
-      .eq('browser_id', browserId)
-      .single();
-
-    if (myFollow) {
+  if (followBtn) {
+    const hasFollowed = localStorage.getItem('tugzik_followed') === 'true';
+    if (hasFollowed) {
       followBtn.classList.add('is-following');
       followBtn.innerHTML = '<i class="fa-solid fa-check"></i> Following';
-    } else {
-      followBtn.classList.remove('is-following');
-      followBtn.innerHTML = '<i class="fa-solid fa-plus"></i> Follow';
     }
-  }
 
-  if (followBtn) {
-    followBtn.addEventListener('click', async () => {
+    followBtn.addEventListener('click', () => {
       const isFollowing = followBtn.classList.contains('is-following');
-      
-      // Optimistic UI update (makes it feel instant)
-      followBtn.disabled = true; 
+      let currentCount = parseInt(followerCountElement.innerText.replace(/,/g, ''));
 
       if (isFollowing) {
-        // Unfollow: Delete from database
-        await supabaseClient.from('followers').delete().eq('browser_id', browserId);
+        followBtn.classList.remove('is-following');
+        followBtn.innerHTML = '<i class="fa-solid fa-plus"></i> Follow';
+        followerCountElement.innerText = (currentCount - 1).toLocaleString();
+        localStorage.setItem('tugzik_followed', 'false');
       } else {
-        // Follow: Insert to database
-        await supabaseClient.from('followers').insert([{ browser_id: browserId }]);
+        followBtn.classList.add('is-following');
+        followBtn.innerHTML = '<i class="fa-solid fa-check"></i> Following';
+        followerCountElement.innerText = (currentCount + 1).toLocaleString();
+        localStorage.setItem('tugzik_followed', 'true');
       }
-      
-      followBtn.disabled = false;
-      syncFollowState(); // Refresh the count and button state
     });
-
-    // Run on page load
-    syncFollowState();
   }
+
 
   // ==========================================
   // 2. PUBLIC FEED LOADER
   // ==========================================
   const publicFeedContainer = document.getElementById('feedContainer');
+
+  // Helper to turn URLs into clickable links
+  function linkify(text) {
+    if (!text) return "";
+    const urlRegex = /(https?:\/\/[^\s]+)/g;
+    return text.replace(urlRegex, function(url) {
+      return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="post-link">${url}</a>`;
+    });
+  }
 
   async function loadPublicFeed() {
     if (!publicFeedContainer) {
@@ -100,7 +95,6 @@ document.addEventListener("DOMContentLoaded", () => {
       const formattedDate = postDate.toLocaleDateString('en-US', dateOptions);
 
       let imagesHtml = "";
-      // Check for 3 images
       if (post.image_url_1 && post.image_url_2 && post.image_url_3) {
         imagesHtml = `
           <div class="post-images triple">
@@ -110,13 +104,25 @@ document.addEventListener("DOMContentLoaded", () => {
           </div>
         `;
       } else if (post.image_url_1 && post.image_url_2) {
-        imagesHtml = `<div class="post-images double">...</div>`;
+        imagesHtml = `
+          <div class="post-images double">
+            <img src="${post.image_url_1}" class="post-image" loading="lazy" alt="Post image">
+            <img src="${post.image_url_2}" class="post-image" loading="lazy" alt="Post image">
+          </div>
+        `;
       } else if (post.image_url_1) {
-        imagesHtml = `<div class="post-images single">...</div>`;
+        imagesHtml = `
+          <div class="post-images single">
+            <img src="${post.image_url_1}" class="post-image" loading="lazy" alt="Post image">
+          </div>
+        `;
       }
 
       const card = document.createElement('div');
       card.className = 'post-card';
+      // Add the reveal class to the newly created card
+      card.classList.add('reveal');
+
       card.innerHTML = `
         <div class="post-header">
           <div class="post-author">
@@ -129,24 +135,17 @@ document.addEventListener("DOMContentLoaded", () => {
           ${post.title ? `<h3 class="post-title">${post.title}</h3>` : ''}
         </div>
         ${imagesHtml}
-        
-        <!-- APPLY LINKIFY HERE -->
         ${post.content ? `<div class="post-content">${linkify(post.content)}</div>` : ''}
       `;
 
       publicFeedContainer.appendChild(card);
+      
+      // Tell the observer to watch this new card!
+      revealObserver.observe(card);
     });
   }
 
-  // Run the feed loader once
+  // Run the feed loader
   loadPublicFeed();
-    // Helper to turn URLs into clickable links
-  function linkify(text) {
-    if (!text) return "";
-    // Regex to find URLs starting with http:// or https://
-    const urlRegex = /(https?:\/\/[^\s]+)/g;
-    return text.replace(urlRegex, function(url) {
-      return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="post-link">${url}</a>`;
-    });
-  }
+
 });

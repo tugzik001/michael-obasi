@@ -92,9 +92,9 @@
   </header>
 
   <!-- Hero Section -->
-  <main class="container">
-    <section class="hero" id="about">
-      <div>
+<main class="container">
+<section class="hero" id="about">
+      <div class="reveal"> <!-- Add class="reveal" here -->
         <!-- SEO Optimized Heading Order -->
         <h1>Obasi Michael Ibuchim <span><i class="fa-sharp fa-regular fa-badge-check"></i></span></h1>
         
@@ -127,7 +127,7 @@
         </div>
       </div>
 
-      <div class="portrait-wrapper">
+      <div class="portrait-wrapper reveal reveal-delay-2">
         <div class="portrait-slot">
           <img src="assets/images/obasi-michael-ibuchim-tugzik.jpg" alt="Obasi Michael Ibuchim (tugzik) - Mechatronics Engineering Student at UNN">
         </div>
@@ -136,26 +136,26 @@
 
     <!-- Stats Grid (Matches your dashboard idea) -->
     <section class="stats-grid">
-      <div class="stat-card">
+      <div class="stat-card reveal">
         <span class="stat-title">Active Projects</span>
         <span class="stat-value">04</span>
       </div>
-      <div class="stat-card">
+      <div class="stat-card reveal reveal-delay-1">
         <span class="stat-title">GitHub Commits</span>
         <span class="stat-value">1.2k</span>
       </div>
-      <div class="stat-card">
+      <div class="stat-card reveal reveal-delay-2">
         <span class="stat-title">Coffee Consumed</span>
         <span class="stat-value">∞</span>
       </div>
     </section>
     <!-- Bio / Journey Section -->
     <section class="section" id="journey">
-      <h2 class="section-title">My Journey</h2>
+      <h2 class="section-title reveal">My Journey</h2>
       
       <div class="bio-grid">
         <!-- Left Column: Quick Facts -->
-        <div class="bio-sidebar">
+        <div class="bio-sidebar reveal">
           <div class="bio-card">
             <h3><i class="fa-solid fa-graduation-cap"></i> Education</h3>
             <p><strong>Currently at the University of Nigeria, Nsukka (UNN)</strong> Faculty of Engineering.<br>B.Eng. Mechatronics Engineering</p>
@@ -175,7 +175,7 @@
         </div>
 
         <!-- Right Column: The Story -->
-        <div class="bio-content">
+        <div class="bio-content reveal reveal-delay-1">
           <p>
             <span class="drop-cap">E</span>very great system starts with a foundation, and mine began in my childhood. Growing up, I was always the kid taking things apart just to see how they worked. Whether it was broken electronics, remote-controlled cars, or just a curious mind wondering how the world was built, I had a deep fascination with making things function better.
           </p>
@@ -196,17 +196,17 @@
     </section>
     <!-- Focus Areas -->
     <section class="section" id="focus">
-      <h2 class="section-title">What I Do</h2>
+      <h2 class="section-title reveal">What I Do</h2>
       <div class="cards-grid">
-        <div class="card">
+        <div class="card reveal">
           <h3><i class="fa-solid fa-microchip"></i> Mechatronics & Systems</h3>
           <p>Studying the intersection of mechanical systems, electronics, control theory, and computing at the University of Nigeria, Nsukka.</p>
         </div>
-        <div class="card">
+        <div class="card reveal reveal-delay-1">
           <h3><i class="fa-solid fa-shield-halved"></i> Custaleth</h3>
           <p>Building secure, resilient, and innovative technology solutions designed for modern digital infrastructure.</p>
         </div>
-        <div class="card">
+        <div class="card reveal reveal-delay-2">
           <h3><i class="fa-solid fa-code"></i> Software & Web</h3>
           <p>Creating clean, functional web applications, automation tools, and digital experiences under the handle <strong>tugzik</strong>.</p>
         </div>
@@ -215,7 +215,7 @@
         <!-- Social Feed Section -->
         <section class="section" id="feed">
       <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 24px;">
-        <h2 class="section-title" style="margin-bottom: 0;">Recent Updates</h2>
+        <h2 class="section-title reveal" style="margin-bottom: 0;">Recent Updates</h2>
       </div>
 
       <!-- The Feed Grid -->
@@ -229,9 +229,29 @@
 
   <footer>
     <div class="container">
+      
+      <!-- Footer Socials -->
+      <div class="footer-socials">
+        <a href="https://www.linkedin.com/in/prof-michael-obasi-9b17a8398/" target="_blank" aria-label="LinkedIn"><i class="fa-brands fa-linkedin-in" style="color: grey; margin:0 5px 0 5px;"></i></a>
+        <a href="https://github.com/tugzik001" target="_blank" aria-label="GitHub"><i class="fa-brands fa-github" style="color: grey; margin:0 5px 0 5px;"></i></a>
+        <a href="https://x.com/MichaelOba55812" target="_blank" aria-label="X (Twitter)"><i class="fa-brands fa-x-twitter" style="color: grey; margin:0 5px 0 5px;"></i></a>
+        <a href="https://www.instagram.com/dr_tugzik/" target="_blank" aria-label="Instagram"><i class="fa-brands fa-instagram" style="color: grey; margin:0 5px 0 5px;"></i></a>
+        <a href="https://www.facebook.com/profile.php?id=61597459823105" target="_blank" aria-label="FaceBook"><i class="fa-brands fa-facebook" style="color: grey; margin:0 5px 0 5px;"></i></a>
+        <a href="https://wa.me/2349161984268?s=t" target="_blank" aria-label="WhatsApp"><i class="fa-brands fa-whatsapp" style="color: grey; margin:0 5px 0 5px;"></i></a>
+        <a href="mailto:the.tugzik.0.0.0.1@gmail.com" aria-label="Email"><i class="fa-solid fa-envelope" style="color: grey; margin:0 5px 0 5px;"></i></a>
+      </div>
+
       <p>&copy; 2026 Obasi Michael Ibuchim (tugzik). All rights reserved.</p>
     </div>
   </footer>
+    <!-- Failsafe for reveal animations -->
+  <script>
+    setTimeout(function(){
+      if (document.querySelectorAll('.reveal.in').length === 0) {
+        document.querySelectorAll('.reveal').forEach(function(el){ el.classList.add('in'); });
+      }
+    }, 1200);
+  </script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="assets/js/supabase.js"></script>
   <script src="assets/js/main.js"></script>
